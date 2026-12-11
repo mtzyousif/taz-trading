@@ -1,4 +1,3 @@
-[README.md.txt](https://github.com/user-attachments/files/36243725/README.md.txt)
 # Taz Trading
 
 **Taz Trading** is an intelligent multi-asset trading, charting, and risk-advisory platform covering **Crypto (OKX)**, **Equities**, **Forex**, **Metals**, and **Real Estate (REITs)**. It supports fast intraday timeframes (`1m`, `5m`) up to higher timeframes (`15m`, `1h`, `4h`, `1D`), high-precision technical indicators, macro news awareness, a winning trade candidate scanner, user-approved automated execution, and continuous learning.

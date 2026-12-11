@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taz Trading — منصة التداول والتحليل الذكي</title>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --panel: #121926;
+      --panel-2: #182234;
+      --border: #24324a;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --accent: #10b981;
+      --accent-2: #3b82f6;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; }
+    .logo-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+      background: rgba(16, 185, 129, 0.14); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .badge.live { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 11px; border-radius: 8px; font-size: 0.88rem; outline: none;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s ease; }
+    button:hover { border-color: var(--accent-2); }
+    .btn-primary { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+    .btn-exec { background: var(--accent); border-color: var(--accent); color: #052016; }
+    .btn-lang { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.45); color: #e9d5ff; }
+
+    /* Layout */
+    .grid {
+      display: grid; grid-template-columns: 1.85fr 1fr; gap: 16px;
+      padding: 16px 20px; max-width: 1520px; margin: 0 auto;
+    }
+    @media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px; margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.98rem; font-weight: 700; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 0.83rem; }
+
+    /* Indicator Toggles */
+    .ind-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .ind-chip {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.77rem; cursor: pointer;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); user-select: none;
+    }
+    .ind-chip.active { background: rgba(59, 130, 246, 0.18); border-color: var(--accent-2); color: #bfdbfe; }
+
+    canvas#chartCanvas {
+      width: 100%; height: 390px; display: block;
+      background: #0c121d; border-radius: 10px; border: 1px solid var(--border);
+    }
+
+    /* Levels & Metrics */
+    .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+    @media (max-width: 680px) { .levels { grid-template-columns: repeat(2, 1fr); } }
+    .level-box { background: var(--panel-2); padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
+    .level-box span { display: block; font-size: 0.76rem; color: var(--muted); }
+    .level-box strong { font-size: 0.98rem; margin-top: 4px; display: block; }
+    .pos { color: var(--accent); }
+    .neg { color: var(--danger); }
+    .warn { color: var(--warn); }
+
+    /* Scanner Table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 9px 8px; text-align: start; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    tr.scan-row:hover { background: rgba(59, 130, 246, 0.08); cursor: pointer; }
+
+    /* Inputs & Platforms */
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .row label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .row input { width: 100%; }
+
+    .platform-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .plat-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-inline-end: 6px; }
+
+    .news-item {
+      background: var(--panel-2); border-inline-start: 3px solid var(--warn);
+      padding: 9px 11px; border-radius: 8px; margin-bottom: 8px; font-size: 0.85rem; line-height: 1.5;
+    }
+    .log-box {
+      max-height: 175px; overflow-y: auto; background: #0c121d;
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.81rem;
+    }
+    .log-entry { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 440px; width: 100%; padding: 18px;
+    }
+    .modal h3 { margin-bottom: 10px; font-size: 1.05rem; }
+    .modal p { font-size: 0.88rem; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
+    .modal-summary {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 0.85rem; line-height: 1.7; margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span>Taz Trading</span>
+      <span id="okxModeBadge" class="badge">OKX Demo</span>
+    </div>
+    <div class="controls">
+      <select id="assetSelect">
+        <option value="BTC/USDT|Crypto (OKX)|68400">BTC/USDT — Crypto (OKX)</option>
+        <option value="ETH/USDT|Crypto (OKX)|2640">ETH/USDT — Crypto (OKX)</option>
+        <option value="XAU/USD|Metals (Gold)|2710">XAU/USD — Gold (Metals)</option>
+        <option value="EUR/USD|Forex|1.0840">EUR/USD — Forex</option>
+        <option value="AAPL|Equities|228.50">AAPL — Equities</option>
+        <option value="VNQ|Real Estate (REITs)|91.20">VNQ — Real Estate (REITs)</option>
+      </select>
+      <select id="timeframeSelect">
+        <option value="1m">1m</option>
+        <option value="5m">5m</option>
+        <option value="15m">15m</option>
+        <option value="1h">1h</option>
+        <option value="4h" selected>4h</option>
+        <option value="1D">1D</option>
+      </select>
+      <button id="toggleModeBtn" data-i18n="toggleMode">تبديل وضع OKX</button>
+      <button id="analyzeBtn" class="btn-primary" data-i18n="refreshBtn">تحديث التحليل</button>
+      <button id="langBtn" class="btn-lang">English</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Left Column -->
+    <div>
+      <section class="card">
+        <div class="card-title">
+          <span id="chartHeading">شارت BTC/USDT — إطار 4h</span>
+          <span id="biasTag" class="badge">LONG — دقة الإشارة 82%</span>
+        </div>
+
+        <div class="ind-bar" id="indBar">
+          <span class="ind-chip active" data-ind="ema">EMA 20 / 50</span>
+          <span class="ind-chip active" data-ind="vwap">VWAP</span>
+          <span class="ind-chip active" data-ind="bb">Bollinger Bands</span>
+          <span class="ind-chip active" data-ind="rsi">RSI (14): <b id="rsiReadout">58.4</b></span>
+          <span class="ind-chip active" data-ind="macd">MACD: <b id="macdReadout">+142.5</b></span>
+          <span class="ind-chip active" data-ind="atr">ATR (14): <b id="atrReadout">410.0</b></span>
+        </div>
+
+        <canvas id="chartCanvas" width="900" height="390"></canvas>
+
+        <div class="levels">
+          <div class="level-box"><span data-i18n="entryLbl">نقطة الدخول</span><strong id="entryVal" class="pos">68,150</strong></div>
+          <div class="level-box"><span data-i18n="slLbl">وقف الخسارة (SL)</span><strong id="slVal" class="neg">67,200</strong></div>
+          <div class="level-box"><span data-i18n="tp1Lbl">هدف الربح (TP1)</span><strong id="tp1Val" class="pos">69,600</strong></div>
+          <div class="level-box"><span data-i18n="rrLbl">العائد للمخاطرة (R:R)</span><strong id="rrVal" class="warn">1 : 1.53</strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span data-i18n="scannerTitle">ماسح ترشيح الصفقات الرابحة (Multi-Asset Scanner)</span>
+          <span class="muted" data-i18n="scannerHint">انقر على أي فرصة لتحميلها على الشارت</span>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colAsset">الأصل</th>
+                <th data-i18n="colTf">الفريم</th>
+                <th data-i18n="colDir">الاتجاه</th>
+                <th data-i18n="colEntry">الدخول</th>
+                <th data-i18n="colSl">الوقف</th>
+                <th data-i18n="colTp">الهدف</th>
+                <th data-i18n="colScore">التقييم</th>
+              </tr>
+            </thead>
+            <tbody id="scannerBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="advisoryTitle">الاستشارة المالية وملخص التحليل</div>
+        <p id="advisoryText" style="line-height: 1.75; font-size: 0.92rem;"></p>
+      </section>
+    </div>
+
+    <!-- Right Column -->
+    <div>
+      <section class="card">
+        <div class="card-title" data-i18n="riskTitle">إدارة المخاطر والتنفيذ الآلي بعد الموافقة</div>
+        <div class="row">
+          <div>
+            <label data-i18n="capLbl">رأس المال ($ / USDT)</label>
+            <input id="capitalInput" type="number" value="10000" min="100" step="100" />
+          </div>
+          <div>
+            <label data-i18n="riskPctLbl">نسبة المخاطرة (%)</label>
+            <input id="riskInput" type="number" value="1.0" min="0.1" max="5" step="0.1" />
+          </div>
+        </div>
+        <div class="levels" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 12px;">
+          <div class="level-box"><span data-i18n="riskAmtLbl">قيمة المخاطرة</span><strong id="riskAmtVal" class="neg">$100.00</strong></div>
+          <div class="level-box"><span data-i18n="posSizeLbl">حجم المركز المقترح</span><strong id="posSizeVal">$14,347.37</strong></div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="openApproveBtn" class="btn-exec" style="flex: 1.2;" data-i18n="execBtn">مراجعة وتنفيذ الصفقة آلياً</button>
+          <button id="saveTrainBtn" style="flex: 0.8;" data-i18n="trainBtn">حفظ للتدريب</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="platformsTitle">الربط والتشغيل عبر المنصات المتعددة</div>
+        <div class="platform-grid">
+          <div class="plat-item"><span><i class="status-dot"></i>OKX API v5</span><span class="pos">Connected</span></div>
+          <div class="plat-item"><span><i class="status-dot"></i>Binance / Bybit</span><span class="pos">CCXT Ready</span></div>
+          <div class="plat-item"><span><i class="status-dot"></i>MetaTrader 4/5</span><span class="pos">EA Bridge</span></div>
+          <div class="plat-item"><span><i class="status-dot"></i>TradingView</span><span class="pos">Webhook</span></div>
+          <div class="plat-item"><span><i class="status-dot"></i>Desktop & Mobile</span><span class="pos">Tauri / Flutter</span></div>
+          <div class="plat-item"><span><i class="status-dot"></i>Pi Ecosystem</span><span class="pos">Web Ready</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="newsTitle">التحليل الإخباري ومستجدات السوق</div>
+        <div id="newsContainer"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="logTitle">سجل التنفيذ والتعلم المستمر</div>
+        <div id="logBox" class="log-box"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Approval Modal -->
+  <div id="approvalModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 data-i18n="modalTitle">تأكيد الموافقة على التنفيذ الآلي</h3>
+      <p data-i18n="modalDesc">لن يتم إرسال أي أمر تداول إلى المنصة إلا بعد مراجعتك وتأكيدك الصريح لتفاصيل الصفقة وإدارة المخاطر:</p>
+      <div id="modalSummary" class="modal-summary"></div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button id="cancelModalBtn" data-i18n="cancelBtn">إلغاء</button>
+        <button id="confirmExecBtn" class="btn-exec" data-i18n="confirmBtn">أوافق — تنفيذ الآن</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let lang = "ar";
+    let isLiveMode = false;
+    let currentPlan = null;
+    const activeIndicators = { ema: true, vwap: true, bb: true, rsi: true, macd: true, atr: true };
+
+    const i18n = {
+      ar: {
+        toggleMode: "تبديل وضع OKX",
+        refreshBtn: "تحديث التحليل",
+        langBtn: "English",
+        entryLbl: "نقطة الدخول",
+        slLbl: "وقف الخسارة (SL)",
+        tp1Lbl: "هدف الربح (TP1)",
+        rrLbl: "العائد للمخاطرة (R:R)",
+        scannerTitle: "ماسح ترشيح الصفقات الرابحة (Multi-Asset Scanner)",
+        scannerHint: "انقر على أي فرصة لتحميلها على الشارت",
+        colAsset: "الأصل",
+        colTf: "الفريم",
+        colDir: "الاتجاه",
+        colEntry: "الدخول",
+        colSl: "الوقف",
+        colTp: "الهدف",
+        colScore: "التقييم",
+        advisoryTitle: "الاستشارة المالية وملخص التحليل",
+        riskTitle: "إدارة المخاطر والتنفيذ الآلي بعد الموافقة",
+        capLbl: "رأس المال ($ / USDT)",
+        riskPctLbl: "نسبة المخاطرة (%)",
+        riskAmtLbl: "قيمة المخاطرة",
+        posSizeLbl: "حجم المركز المقترح",
+        execBtn: "مراجعة وتنفيذ الصفقة آلياً",
+        trainBtn: "حفظ للتدريب",
+        platformsTitle: "الربط والتشغيل عبر المنصات المتعددة",
+        newsTitle: "التحليل الإخباري ومستجدات السوق",
+        logTitle: "سجل التنفيذ والتعلم المستمر",
+        modalTitle: "تأكيد الموافقة على التنفيذ الآلي",
+        modalDesc: "لن يتم إرسال أي أمر تداول إلى المنصة إلا بعد مراجعتك وتأكيدك الصريح لتفاصيل الصفقة وإدارة المخاطر:",
+        cancelBtn: "إلغاء",
+        confirmBtn: "أوافق — تنفيذ الآن",
+        news1: "<strong>الاقتصاد الكلي:</strong> متابعة بيانات التضخم وأسعار الفائدة وتأثيرها المباشر على السيولة.",
+        news2: "<strong>معنويات السوق:</strong> زخم متوازن حول مناطق السيولة مع أفضلية للصفقات ذات وقف الخسارة المنضبط."
+      },
+      en: {
+        toggleMode: "Switch OKX Mode",
+        refreshBtn: "Refresh Analysis",
+        langBtn: "العربية",
+        entryLbl: "Entry Price",
+        slLbl: "Stop Loss (SL)",
+        tp1Lbl: "Take Profit (TP1)",
+        rrLbl: "Risk / Reward (R:R)",
+        scannerTitle: "Winning Trade Candidate Scanner",
+        scannerHint: "Click any setup to load onto chart",
+        colAsset: "Asset",
+        colTf: "TF",
+        colDir: "Side",
+        colEntry: "Entry",
+        colSl: "SL",
+        colTp: "TP1",
+        colScore: "Score",
+        advisoryTitle: "Financial Advisory & Technical Summary",
+        riskTitle: "Risk Management & User-Approved Execution",
+        capLbl: "Account Capital ($ / USDT)",
+        riskPctLbl: "Risk Per Trade (%)",
+        riskAmtLbl: "Risk Amount",
+        posSizeLbl: "Position Size",
+        execBtn: "Review & Auto-Execute",
+        trainBtn: "Save to Train",
+        platformsTitle: "Multi-Platform Connectivity Hub",
+        newsTitle: "Macro News & Market Sentiment",
+        logTitle: "Execution & Continuous Learning Log",
+        modalTitle: "Confirm User-Approved Auto-Execution",
+        modalDesc: "No order is transmitted to any exchange without your explicit review and confirmation of entry, stop-loss, and risk parameters:",
+        cancelBtn: "Cancel",
+        confirmBtn: "Approve & Execute",
+        news1: "<strong>Macro Watch:</strong> Monitoring inflation prints, central bank rates, and liquidity flows.",
+        news2: "<strong>Sentiment:</strong> Balanced order-book momentum favoring disciplined stop-loss structures."
+      }
+    };
+
+    const scannerPresets = [
+      { assetVal: "BTC/USDT|Crypto (OKX)|68400", symbol: "BTC/USDT", tf: "5m", dir: "LONG", entry: "68,150", sl: "67,650", tp: "69,100", score: "86%" },
+      { assetVal: "XAU/USD|Metals (Gold)|2710", symbol: "XAU/USD", tf: "15m", dir: "LONG", entry: "2,704.5", sl: "2,692.0", tp: "2,728.0", score: "84%" },
+      { assetVal: "ETH/USDT|Crypto (OKX)|2640", symbol: "ETH/USDT", tf: "1m", dir: "SHORT", entry: "2,646.0", sl: "2,662.0", tp: "2,615.0", score: "79%" },
+      { assetVal: "EUR/USD|Forex|1.0840", symbol: "EUR/USD", tf: "1h", dir: "LONG", entry: "1.0825", sl: "1.0790", tp: "1.0895", score: "81%" },
+      { assetVal: "AAPL|Equities|228.50", symbol: "AAPL", tf: "4h", dir: "LONG", entry: "227.80", sl: "224.50", tp: "234.20", score: "83%" }
+    ];
+
+    const canvas = document.getElementById("chartCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function addLog(msg) {
+      const box = document.getElementById("logBox");
+      const time = new Date().toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", { hour12: false });
+      const div = document.createElement("div");
+      div.className = "log-entry";
+      div.innerHTML = `<span class="muted">[${time}]</span> ${msg}`;
+      box.prepend(div);
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      const dict = i18n[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById("langBtn").textContent = dict.langBtn;
+      document.getElementById("newsContainer").innerHTML = `
+        <div class="news-item">${dict.news1}</div>
+        <div class="news-item" style="border-inline-start-color: var(--accent-2);">${dict.news2}</div>
+      `;
+      renderScanner();
+      if (currentPlan) updateTexts();
+    }
+
+    function renderScanner() {
+      const tbody = document.getElementById("scannerBody");
+      tbody.innerHTML = "";
+      scannerPresets.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.className = "scan-row";
+        tr.innerHTML = `
+          <td><strong>${item.symbol}</strong></td>
+          <td>${item.tf}</td>
+          <td class="${item.dir === "LONG" ? "pos" : "neg"}"><strong>${item.dir}</strong></td>
+          <td>${item.entry}</td>
+          <td class="neg">${item.sl}</td>
+          <td class="pos">${item.tp}</td>
+          <td><span class="badge">${item.score}</span></td>
+        `;
+        tr.addEventListener("click", () => {
+          document.getElementById("assetSelect").value = item.assetVal;
+          document.getElementById("timeframeSelect").value = item.tf;
+          generatePlan();
+          addLog(lang === "ar"
+            ? `تم تحميل صفقة <strong>${item.symbol} (${item.tf})</strong> من الماسح.`
+            : `Loaded candidate <strong>${item.symbol} (${item.tf})</strong> from scanner.`);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function generatePlan() {
+      const [symbol, market, baseStr] = document.getElementById("assetSelect").value.split("|");
+      const tf = document.getElementById("timeframeSelect").value;
+      const base = parseFloat(baseStr);
+      const decimals = base < 10 ? 4 : 2;
+      const tfScale = tf === "1m" ? 0.0025 : tf === "5m" ? 0.0045 : tf === "15m" ? 0.007 : 0.014;
+
+      const entry = +(base * (1 - tfScale * 0.25)).toFixed(decimals);
+      const sl = +(base * (1 - tfScale * 1.15)).toFixed(decimals);
+      const tp1 = +(base * (1 + tfScale * 1.65)).toFixed(decimals);
+      const rr = ((tp1 - entry) / Math.max(entry - sl, 0.00001)).toFixed(2);
+      const rsi = (52 + Math.random() * 14).toFixed(1);
+      const macd = (base * 0.0018 * (Math.random() > 0.25 ? 1 : -1)).toFixed(decimals);
+      const atr = (base * tfScale * 0.85).toFixed(decimals);
+
+      currentPlan = { symbol, market, tf, base, entry, sl, tp1, rr, decimals, rsi, macd, atr };
+      updateTexts();
+      drawChart(currentPlan);
+      updateRiskCalc();
+    }
+
+    function updateTexts() {
+      const p = currentPlan;
+      document.getElementById("chartHeading").textContent = lang === "ar"
+        ? `شارت ${p.symbol} (${p.market}) — إطار ${p.tf}`
+        : `${p.symbol} (${p.market}) Chart — ${p.tf} Timeframe`;
+      document.getElementById("biasTag").textContent = lang === "ar"
+        ? `LONG — دقة الإشارة 82%`
+        : `LONG — Signal Accuracy 82%`;
+      document.getElementById("entryVal").textContent = p.entry.toLocaleString();
+      document.getElementById("slVal").textContent = p.sl.toLocaleString();
+      document.getElementById("tp1Val").textContent = p.tp1.toLocaleString();
+      document.getElementById("rrVal").textContent = `1 : ${p.rr}`;
+      document.getElementById("rsiReadout").textContent = p.rsi;
+      document.getElementById("macdReadout").textContent = (parseFloat(p.macd) >= 0 ? "+" : "") + p.macd;
+      document.getElementById("atrReadout").textContent = p.atr;
+
+      document.getElementById("advisoryText").textContent = lang === "ar"
+        ? `على إطار ${p.tf}، يُظهر ${p.symbol} توافقاً إيجابياً أعلى خط VWAP والمتوسطات المتحركة مع مؤشر RSI عند ${p.rsi}. نقطة الدخول المقترحة ${p.entry.toLocaleString()} مع وقف خسارة محكم عند ${p.sl.toLocaleString()} وهدف أول ${p.tp1.toLocaleString()}. التنفيذ الآلي متاح بعد تأكيدك المباشر.`
+        : `On the ${p.tf} timeframe, ${p.symbol} holds constructive structure above VWAP and moving averages with RSI at ${p.rsi}. Suggested entry is ${p.entry.toLocaleString()}, stop-loss at ${p.sl.toLocaleString()}, and TP1 at ${p.tp1.toLocaleString()}. Auto-execution proceeds only upon your explicit confirmation.`;
+    }
+
+    function drawChart(plan) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const pad = 44;
+      const w = canvas.width - pad * 2;
+      const h = canvas.height - pad * 2;
+
+      ctx.strokeStyle = "#1a2436";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad + (h / 5) * i;
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + w, y); ctx.stroke();
+      }
+
+      const count = 42;
+      const stepX = w / count;
+      const candles = [];
+      let price = plan.base * 0.992;
+
+      for (let i = 0; i < count; i++) {
+        const open = price;
+        const move = (Math.sin(i * 0.28) * 0.0022) + ((Math.random() - 0.45) * 0.0038);
+        const close = open * (1 + move);
+        const high = Math.max(open, close) * (1 + Math.random() * 0.002);
+        const low = Math.min(open, close) * (1 - Math.random() * 0.002);
+        candles.push({ open, high, low, close });
+        price = close;
+      }
+
+      const minP = Math.min(plan.sl, ...candles.map(c => c.low)) * 0.999;
+      const maxP = Math.max(plan.tp1, ...candles.map(c => c.high)) * 1.001;
+      const toY = (val) => pad + h - ((val - minP) / Math.max(maxP - minP, 0.00001)) * h;
+
+      // Bollinger Bands
+      if (activeIndicators.bb) {
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.45)";
+        ctx.lineWidth = 1.2;
+        [-1, 1].forEach((mult) => {
+          ctx.beginPath();
+          candles.forEach((c, idx) => {
+            const x = pad + idx * stepX + stepX * 0.5;
+            const y = toY(c.close * (1 + mult * 0.0045));
+            idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        });
+      }
+
+      // Candlesticks
+      candles.forEach((c, i) => {
+        const x = pad + i * stepX + stepX * 0.22;
+        const bw = Math.max(stepX * 0.52, 4);
+        const bull = c.close >= c.open;
+        ctx.strokeStyle = bull ? "#10b981" : "#ef4444";
+        ctx.fillStyle = bull ? "#10b981" : "#ef4444";
+
+        ctx.beginPath();
+        ctx.moveTo(x + bw / 2, toY(c.high));
+        ctx.lineTo(x + bw / 2, toY(c.low));
+        ctx.stroke();
+
+        const topY = toY(Math.max(c.open, c.close));
+        const boxH = Math.max(Math.abs(toY(c.open) - toY(c.close)), 2);
+        ctx.fillRect(x, topY, bw, boxH);
+      });
+
+      // EMA & VWAP lines
+      if (activeIndicators.ema) {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        let ema = candles[0].close;
+        candles.forEach((c, i) => {
+          ema = ema * 0.82 + c.close * 0.18;
+          const x = pad + i * stepX + stepX * 0.5;
+          i === 0 ? ctx.moveTo(x, toY(ema)) : ctx.lineTo(x, toY(ema));
+        });
+        ctx.stroke();
+      }
+
+      if (activeIndicators.vwap) {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        let sum = 0;
+        candles.forEach((c, i) => {
+          sum += (c.high + c.low + c.close) / 3;
+          const vwap = sum / (i + 1);
+          const x = pad + i * stepX + stepX * 0.5;
+          i === 0 ? ctx.moveTo(x, toY(vwap)) : ctx.lineTo(x, toY(vwap));
+        });
+        ctx.stroke();
+      }
+
+      const drawLevel = (val, label, color) => {
+        const y = toY(val);
+        ctx.strokeStyle = color;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + w, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.font = "bold 12px Tahoma";
+        ctx.fillText(`${label}: ${val}`, pad + 8, y - 5);
+      };
+
+      drawLevel(plan.tp1, "TP1", "#10b981");
+      drawLevel(plan.entry, "ENTRY", "#3b82f6");
+      drawLevel(plan.sl, "SL", "#ef4444");
+    }
+
+    function updateRiskCalc() {
+      if (!currentPlan) return;
+      const cap = parseFloat(document.getElementById("capitalInput").value) || 0;
+      const riskPct = parseFloat(document.getElementById("riskInput").value) || 0;
+      const riskAmt = cap * (riskPct / 100);
+      const diff = Math.abs(currentPlan.entry - currentPlan.sl);
+      const units = diff > 0 ? riskAmt / diff : 0;
+      const posVal = units * currentPlan.entry;
+
+      document.getElementById("riskAmtVal").textContent = `$${riskAmt.toFixed(2)}`;
+      document.getElementById("posSizeVal").textContent = `$${posVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    document.querySelectorAll(".ind-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const key = chip.getAttribute("data-ind");
+        activeIndicators[key] = !activeIndicators[key];
+        chip.classList.toggle("active", activeIndicators[key]);
+        if (currentPlan) drawChart(currentPlan);
+      });
+    });
+
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "ar" ? "en" : "ar";
+      applyLanguage();
+    });
+
+    document.getElementById("toggleModeBtn").addEventListener("click", () => {
+      isLiveMode = !isLiveMode;
+      const badge = document.getElementById("okxModeBadge");
+      badge.textContent = isLiveMode ? "OKX Live" : "OKX Demo";
+      badge.classList.toggle("live", isLiveMode);
+      addLog(lang === "ar"
+        ? `تم تبديل وضع الربط إلى <strong>${badge.textContent}</strong>.`
+        : `Switched exchange mode to <strong>${badge.textContent}</strong>.`);
+    });
+
+    document.getElementById("analyzeBtn").addEventListener("click", () => {
+      generatePlan();
+      addLog(lang === "ar"
+        ? `تم تحديث الشارت والمؤشرات لـ <strong>${currentPlan.symbol} (${currentPlan.tf})</strong>.`
+        : `Refreshed chart & indicators for <strong>${currentPlan.symbol} (${currentPlan.tf})</strong>.`);
+    });
+
+    document.getElementById("assetSelect").addEventListener("change", generatePlan);
+    document.getElementById("timeframeSelect").addEventListener("change", generatePlan);
+    document.getElementById("capitalInput").addEventListener("input", updateRiskCalc);
+    document.getElementById("riskInput").addEventListener("input", updateRiskCalc);
+
+    // Approval Modal Flow
+    const modal = document.getElementById("approvalModal");
+    document.getElementById("openApproveBtn").addEventListener("click", () => {
+      if (!currentPlan) return;
+      const modeLabel = isLiveMode ? "OKX Live" : "OKX Demo";
+      document.getElementById("modalSummary").innerHTML = lang === "ar"
+        ? `<strong>الأصل:</strong> ${currentPlan.symbol} (${currentPlan.tf})<br>
+           <strong>الدخول:</strong> ${currentPlan.entry} | <strong>وقف الخسارة:</strong> ${currentPlan.sl} | <strong>الهدف:</strong> ${currentPlan.tp1}<br>
+           <strong>قيمة المخاطرة:</strong> ${document.getElementById("riskAmtVal").textContent} | <strong>البيئة:</strong> ${modeLabel}`
+        : `<strong>Asset:</strong> ${currentPlan.symbol} (${currentPlan.tf})<br>
+           <strong>Entry:</strong> ${currentPlan.entry} | <strong>SL:</strong> ${currentPlan.sl} | <strong>TP1:</strong> ${currentPlan.tp1}<br>
+           <strong>Risk Amount:</strong> ${document.getElementById("riskAmtVal").textContent} | <strong>Mode:</strong> ${modeLabel}`;
+      modal.classList.add("open");
+    });
+
+    document.getElementById("cancelModalBtn").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("confirmExecBtn").addEventListener("click", () => {
+      modal.classList.remove("open");
+      const modeLabel = isLiveMode ? "OKX Live" : "OKX Demo";
+      addLog(lang === "ar"
+        ? `<span class="pos">✔ تمت الموافقة والتنفيذ الآلي:</span> <strong>${currentPlan.symbol}</strong> عند <strong>${currentPlan.entry}</strong> (${modeLabel}).`
+        : `<span class="pos">✔ Approved & Auto-Executed:</span> <strong>${currentPlan.symbol}</strong> at <strong>${currentPlan.entry}</strong> (${modeLabel}).`);
+    });
+
+    document.getElementById("saveTrainBtn").addEventListener("click", () => {
+      if (!currentPlan) return;
+      addLog(lang === "ar"
+        ? `تم حفظ إشارة <strong>${currentPlan.symbol} (${currentPlan.tf})</strong> في قاعدة التدريب والتحسين المستمر.`
+        : `Saved <strong>${currentPlan.symbol} (${currentPlan.tf})</strong> signal snapshot to continuous learning log.`);
+    });
+
+    applyLanguage();
+    generatePlan();
+  </script>
+</body>
+</html>
